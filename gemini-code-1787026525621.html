@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>AR 3D Cat Race - Hiro Marker</title>
+
+  <!-- A-Frame Library -->
+  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+  <!-- AR.js for A-Frame -->
+  <script src="https://rawgithack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+  <!-- A-Frame Extras (สำหรับเล่น Animation ของโมเดล 3D) -->
+  <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v6.1.1/dist/aframe-extras.min.js"></script>
+
+  <style>
+    #ui-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-speed {
+      background-color: #ff5722;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 25px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-speed:active {
+      background-color: #e64a19;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+
+<body style="margin: 0; overflow: hidden;">
+
+  <div id="ui-container">
+    <button class="btn-speed" id="speed-up-btn">⚡ เพิ่มความเร็วแมว!</button>
+  </div>
+
+  <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+    
+    <!-- ดึงไฟล์ Asset 3D Model -->
+    <a-assets>
+      <a-asset-item id="cat-model" src="https://raw.githack.com/KhronosGroup/glTF-Sample-Models/master/2.0/Fox/glTF-Binary/Fox.glb"></a-asset-item>
+    </a-assets>
+
+    <!-- Hiro Marker -->
+    <a-marker preset="hiro" id="hiro-marker">
+
+      <!-- ลู่แข่ง -->
+      <a-plane position="0 0 -1" rotation="-90 0 0" width="3" height="4" color="#4CAF50" opacity="0.8"></a-plane>
+      <a-plane position="0 0.01 -2.8" rotation="-90 0 0" width="3" height="0.1" color="#FFFFFF"></a-plane> <!-- เส้นชัย -->
+
+      <!-- แมว 3D ตัวที่ 1 -->
+      <a-entity id="cat1" 
+                gltf-model="#cat-model" 
+                animation-mixer="clip: Run" 
+                scale="0.005 0.005 0.005" 
+                position="-0.8 0 0.8" 
+                rotation="0 180 0">
+      </a-entity>
+
+      <!-- แมว 3D ตัวที่ 2 -->
+      <a-entity id="cat2" 
+                gltf-model="#cat-model" 
+                animation-mixer="clip: Run" 
+                scale="0.005 0.005 0.005" 
+                position="0 0 0.8" 
+                rotation="0 180 0">
+      </a-entity>
+
+      <!-- แมว 3D ตัวที่ 3 -->
+      <a-entity id="cat3" 
+                gltf-model="#cat-model" 
+                animation-mixer="clip: Run" 
+                scale="0.005 0.005 0.005" 
+                position="0.8 0 0.8" 
+                rotation="0 180 0">
+      </a-entity>
+
+    </a-marker>
+
+    <!-- กล้อง AR -->
+    <a-entity camera></a-entity>
+
+  </a-scene>
+
+  <script>
+    let speedMultiplier = 1.0;
+    const baseSpeeds = [0.012, 0.015, 0.010];
+    const startZ = 0.8;
+    const finishZ = -2.8;
+
+    const cats = [
+      { element: document.getElementById('cat1'), z: startZ, speed: baseSpeeds[0] },
+      { element: document.getElementById('cat2'), z: startZ, speed: baseSpeeds[1] },
+      { element: document.getElementById('cat3'), z: startZ, speed: baseSpeeds[2] }
+    ];
+
+    const marker = document.getElementById('hiro-marker');
+    let isMarkerVisible = false;
+
+    marker.addEventListener('markerFound', () => { isMarkerVisible = true; });
+    marker.addEventListener('markerLost', () => { isMarkerVisible = false; });
+
+    document.getElementById('speed-up-btn').addEventListener('click', () => {
+      speedMultiplier += 0.5;
+      
+      // เร่งสปีดท่าทาง Animation การวิ่งตามอัตราเร่ง
+      cats.forEach(cat => {
+        cat.element.setAttribute('animation-mixer', `clip: Run; timeScale: ${speedMultiplier}`);
+      });
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (isMarkerVisible) {
+        cats.forEach((cat) => {
+          const currentSpeed = (cat.speed + (Math.random() * 0.003)) * speedMultiplier;
+          cat.z -= currentSpeed;
+
+          if (cat.z <= finishZ) {
+            cat.z = startZ;
+          }
+
+          const currentPos = cat.element.getAttribute('position');
+          cat.element.setAttribute('position', {
+            x: currentPos.x,
+            y: currentPos.y,
+            z: cat.z
+          });
+        });
+      }
+    }
+
+    animate();
+  </script>
+
+</body>
+</html>
